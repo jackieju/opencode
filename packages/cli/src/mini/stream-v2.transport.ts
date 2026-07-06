@@ -187,7 +187,7 @@ async function prepareFile(file: RunFilePart) {
   return { text: `<file name="${file.filename}">\n${content}\n</file>` }
 }
 
-function promptFileSource(part: PromptFilePart) {
+function promptMention(part: PromptFilePart) {
   if (!part.source?.text) return
   return {
     start: part.source.text.start,
@@ -203,7 +203,7 @@ function promptFiles(next: SessionTurnInput) {
           {
             uri: part.url,
             name: part.filename,
-            source: promptFileSource(part),
+            mention: promptMention(part),
           },
         ]
       : [],
@@ -216,7 +216,7 @@ function promptAgents(next: SessionTurnInput) {
       ? [
           {
             name: part.name,
-            source: part.source
+            mention: part.source
               ? { start: part.source.start, end: part.source.end, text: part.source.value }
               : undefined,
           },
