@@ -259,6 +259,7 @@ describe("SessionV2.prompt", () => {
       const sourceUri = pathToFileURL(source)
       sourceUri.searchParams.set("start", "1")
       sourceUri.searchParams.set("end", "1")
+      const sourceText = yield* Effect.promise(() => Bun.file(source).text())
 
       const message = yield* session.prompt({
         sessionID,
@@ -271,10 +272,12 @@ describe("SessionV2.prompt", () => {
 
       expect(message.prompt.files).toEqual([
         {
-          data: Buffer.from('import { describe, expect } from "bun:test"').toString("base64"),
+          data: Buffer.from(sourceText.split("\n")[0] ?? "").toString("base64"),
           mime: "text/plain",
           source: { type: "uri", uri: sourceUri.href },
           name: "main.ts",
+          description: undefined,
+          mention: undefined,
         },
       ])
     }),
@@ -564,7 +567,12 @@ describe("SessionV2.prompt", () => {
       const { db } = yield* Database.Service
       const session = yield* SessionV2.Service
       const events = yield* EventV2.Service
-      yield* session.prompt({ id: messageID, sessionID, prompt: PromptInput.Prompt.make({ text: "Promote once" }), resume: false })
+      yield* session.prompt({
+        id: messageID,
+        sessionID,
+        prompt: PromptInput.Prompt.make({ text: "Promote once" }),
+        resume: false,
+      })
 
       yield* Effect.all(
         [SessionInput.promoteSteers(db, events, sessionID), SessionInput.promoteSteers(db, events, sessionID)],
@@ -676,7 +684,12 @@ describe("SessionV2.prompt", () => {
         .pipe(Effect.orDie)
 
       const failure = yield* session
-        .prompt({ id: messageID, sessionID, prompt: PromptInput.Prompt.make({ text: "Conflicting prompt" }), resume: false })
+        .prompt({
+          id: messageID,
+          sessionID,
+          prompt: PromptInput.Prompt.make({ text: "Conflicting prompt" }),
+          resume: false,
+        })
         .pipe(Effect.flip)
 
       expect(failure).toMatchObject({ _tag: "Session.PromptConflictError", sessionID, messageID })
